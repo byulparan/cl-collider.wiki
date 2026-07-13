@@ -10,5 +10,5 @@ cl-collider features volume control functionality similar to SCLang. It provides
 (sc:unmute sc:*s*)
 ```
 
-The unit of volume is dB, ranging from -90.0 to 6.0.
-The volume API affects buses from channel 0 up to `(server-options-num-output-bus (server-options *s*))`. In other words, when doing multi-channel audio work, (mute *s*) mutes all channels.
+1. The unit of volume is dB, ranging from -90.0 to 6.0.
+2. The volume API affects buses from channel 0 up to `(server-options-num-output-bus (server-options *s*))`. In other words, when doing multi-channel audio work, (mute *s*) mutes all channels.
