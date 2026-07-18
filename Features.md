@@ -15,9 +15,6 @@ cl-collider features volume control functionality similar to SCLang. It provides
 
 
 
-  
-  
-
 ## Register a callback for when a specific node is freed
 ```cl
 
@@ -37,3 +34,46 @@ Nodes that are freed before registering the on-free callback will not trigger th
 
 
 
+
+## Resample and Reblock
+for now, cl-collider support Reblock and Resample. Currently It's only work in SuperCollider 3.15.0-dev.   
+If you'd like to try it out, you'll need to build version 3.15.0-dev yourself.
+
+```cl
+;; You should be set *synthdev-version* to 3. default value is 2. 
+;; Once some time has passed and the official version 3.15.0 is released and stabilized, I will upgrade to version 3 at that time.
+(setf sc::*synthdef-version* 3)
+```
+
+```cl
+;; For example, this can be used to implement very short feedback loops:
+
+(defsynth delay ((out 0) (block-size 0))
+  (reblock block-size)
+  (let* ((source (* (decay.ar (impulse.ar 2) 0.1) (white-noise.ar .2)))
+	 (local (+ (local-in.ar 2) [source 0]))
+	 (local (delay-c.ar local 0.5 (* (expt (mouse-x.kr) 2) .5))))
+    (local-out.ar (* (reverse local) (clip (expt (mouse-y.kr) 0.5) 0 0.999)))
+    (out.ar out local)))
+
+(synth 'delay :block-size 16)
+(synth 'delay :block-size 1)
+```
+
+
+```cl
+;; For example, you can use upsampling + filtering to reduce the effects of aliasing:
+
+(defsynth hardsync ((out 0) (upsample 0))
+  (resample upsample)
+  (let* ((cutoff 18000)
+	 (sig (sync-saw.ar (mouse-y.kr 1 1000 2) (mouse-x.kr 100 4000 2))))
+    (setf sig (lpf.ar sig cutoff)
+	  sig (lpf.ar sig cutoff))
+    (out.ar out (dup (* sig .05)))))
+
+;; no upsampling -> lots of aliasing
+(synth 'hardsync)
+;; watch aliasing disappear with increasing upsampling factors
+(synth 'hardsync :upsample 8.0)
+```
