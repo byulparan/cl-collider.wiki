@@ -46,24 +46,23 @@ If you'd like to try it out, you'll need to build version 3.15.0-dev yourself.
 ```
 
 ```cl
-;; For example, this can be used to implement very short feedback loops:
-
-(defsynth delay ((out 0) (block-size 0))
+;; lowpass filter used 1sample fdbk 
+(defsynth simple-fdbk ((block-size 0))
   (reblock block-size)
-  (let* ((source (* (decay.ar (impulse.ar 2) 0.1) (white-noise.ar .2)))
-	 (local (+ (local-in.ar 2) [source 0]))
-	 (local (delay-c.ar local 0.5 (* (expt (mouse-x.kr) 2) .5))))
-    (local-out.ar (* (reverse local) (clip (expt (mouse-y.kr) 0.5) 0 0.999)))
-    (out.ar out local)))
+  (let* ((sig (white-noise.ar 0.2))
+	 (coef (range (sin-osc.kr .2) .0 .99))
+	 (fdbk (local-in.ar))
+	 (filtered (+ (* sig (- 1 coef)) (* fdbk coef))))
+    (local-out.ar filtered)
+    (out.ar 0 (dup filtered))))
 
-(synth 'delay :block-size 16)
-(synth 'delay :block-size 1)
+
+(synth 'simple-fdbk)
+(synth 'simple-fdbk :block-size 1)
 ```
-
 
 ```cl
 ;; For example, you can use upsampling + filtering to reduce the effects of aliasing:
-
 (defsynth hardsync ((out 0) (upsample 0))
   (resample upsample)
   (let* ((cutoff 18000)
